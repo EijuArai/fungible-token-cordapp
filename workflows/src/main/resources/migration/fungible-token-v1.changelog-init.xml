@@ -1,0 +1,30 @@
+<?xml version="1.1" encoding="UTF-8" standalone="no"?>
+<databaseChangeLog xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.5.xsd">
+  <changeSet author="R3.Corda" id="order_schema">
+    <createTable tableName="fungible_token">
+      <column name="output_index" type="INT">
+        <constraints nullable="false"/>
+      </column>
+      <column name="transaction_id" type="NVARCHAR(64)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="owner" type="NVARCHAR(64)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="issuer" type="NVARCHAR(64)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="symbol" type="NVARCHAR(64)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="amount" type="CURRENCY">
+        <constraints nullable="false"/>
+      </column>
+      <column name="tag" type="NVARCHAR(255)">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+  </changeSet>
+</databaseChangeLog>
