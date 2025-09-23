@@ -130,8 +130,8 @@ Parameters:
 - symbol: Token symbol of the state to move.
 - currentOwnerAccount: Present owner account name.
 - newOwnerAccount: Destination owner account name.
-- issuerAccount: Issuer account name (must match the state’s issuer and be local to initiating
-  node).
+- issuerAccount: Issuer account name.
+- amount: Positive BigDecimal.
 
 Preconditions:
 
@@ -143,7 +143,7 @@ Example (PartyA initiates if issuer host is PartyA and Alice -> Bob):
 
 ```bash
 # First ensure PartyA knows Bob's account (shared) and PartyB knows IssuerA if needed.
-start TransferFungibleTokenFlow symbol: "GOLD", currentOwner: "Alice", newOwner: "Bob", issuer: "IssuerA"
+start TransferFungibleTokenFlow symbol: "GOLD", currentOwner: "Alice", newOwner: "Bob", issuer: "IssuerA", amount: 100.00
 ```
 
 If newOwnerAccount is hosted on another node (e.g., Bob on PartyB), the flow collects that host’s
@@ -164,21 +164,20 @@ Flow: RedeemFungibleTokenFlow
 Retires a live token state (symbol, ownerAccount, issuerAccount). The flow:
 
 1. Consumes the existing state.
-2. Produces a new state with owner=issuer (host only), tag appended with "|REDEEMED" (idempotent if
-   already contains
-   that substring).
+2. Produces a new state for change.
 
 Parameters:
 
-- symbol
-- ownerAccount (current owner)
-- issuerAccount (must be on initiator node)
+- symbol: Token symbol to redeem.
+- ownerAccount: Current owner account name.
+- issuerAccount: Issuer account name.
+- amount: Positive BigDecimal.
 
 Example (redeem Bob’s GOLD back to issuer if Bob currently owns it):
 
 ```bash
 # Initiated from issuer host (PartyA) even if owner was on PartyB
-start RedeemFungibleTokenFlow symbol: "GOLD", owner: "Bob", issuer: "IssuerA"
+start RedeemFungibleTokenFlow symbol: "GOLD", owner: "Bob", issuer: "IssuerA", amount: 100.00
 ```
 
 Post‑redeem, queries for Bob will show no live GOLD (unless other states exist); issuer will have a
@@ -188,13 +187,13 @@ state for audit.
 ## Typical End‑to‑End Session
 
 1. Create accounts (IssuerA, Alice on PartyA; Bob on PartyB) & share.
-2. Issue: IssueFungibleTokenFlow owner: "Alice" issuer: "IssuerA" symbol: "GOLD" amount: 500.00
+2. Issue: IssueFungibleTokenFlow owner: "Alice" issuer: "IssuerA" symbol: "GOLD" amount: 1000.00
    tag: "issuance-2025Q3"
-3. Transfer to Bob: TransferFungibleTokenFlow symbol: "GOLD" currentOwnerAccount: "Alice"
+3. Transfer to Bob: TransferFungibleTokenFlow symbol: "GOLD" amount: 100.00 currentOwnerAccount: "Alice"
    newOwnerAccount: "Bob"
    issuerAccount: "IssuerA"
 4. Bob balance: QueryFungibleTokenBalanceFlow ownerAccount: "Bob"
-5. Redeem: RedeemFungibleTokenFlow symbol: "GOLD" ownerAccount: "Bob" issuerAccount: "IssuerA"
+5. Redeem: RedeemFungibleTokenFlow symbol: "GOLD" amount: 100.00 ownerAccount: "Bob" issuerAccount: "IssuerA"
 6. Bob balance (should be empty); issuer sees REDEEMED state if querying vault directly.
 
 ## Troubleshooting

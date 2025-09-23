@@ -1,5 +1,6 @@
 package com.template.webserver.controllers
 
+import com.template.flows.CreateAccountFlow
 import com.template.flows.IssueFungibleTokenFlow
 import com.template.flows.QueryFungibleTokenBalanceFlow
 import com.template.flows.RedeemFungibleTokenFlow
@@ -46,12 +47,14 @@ class FlowController(
         val currentOwner: String,
         val newOwner: String,
         val issuer: String,
+        val amount: BigDecimal,
     )
 
     data class RedeemFungibleTokenRequest(
         val symbol: String,
         val owner: String,
         val issuer: String,
+        val amount: BigDecimal,
     )
 
     data class QueryFungibleTokenBalanceRequest(
@@ -64,8 +67,53 @@ class FlowController(
         val recipients: List<String>, // List of party names in X500 format
     )
 
+    data class CreateAccountRequest(
+        val accountName: String,
+    )
+
     @GetMapping(value = ["/templateendpoint"], produces = ["text/plain"])
     private fun templateendpoint(): String = "Define an endpoint here."
+
+    /**
+     * Endpoint for creating new accounts
+     * @param request The account details including account name
+     * @return Account information or error details
+     */
+    @PostMapping(value = ["/create-account"])
+    fun createAccount(
+        @RequestBody request: CreateAccountRequest,
+    ): ResponseEntity<Any> =
+        try {
+            logger.info("Creating account: ${request.accountName}")
+
+            val accountInfo =
+                proxy
+                    .startTrackedFlow(
+                        ::CreateAccountFlow,
+                        request.accountName,
+                    ).returnValue
+                    .getOrThrow()
+
+            logger.info("Account created successfully. Account ID: ${accountInfo.state.data.identifier}")
+
+            ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(
+                    mapOf(
+                        "accountId" to
+                            accountInfo.state.data.identifier
+                                .toString(),
+                        "accountName" to accountInfo.state.data.name,
+                        "host" to accountInfo.state.data.host.name.organisation,
+                        "message" to "Account created successfully",
+                    ),
+                )
+        } catch (e: Exception) {
+            logger.error("Failed to create account: ${e.message}", e)
+            ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(mapOf("error" to (e.message ?: "Unknown error occurred")))
+        }
 
     /**
      * Endpoint for issuing new fungible tokens
@@ -114,7 +162,7 @@ class FlowController(
     /**
      * Endpoint for transferring fungible tokens between accounts
      * @param request The transfer details including symbol, current owner, new owner, and issuer
-     * @return Transaction ID of the transfer or error details
+     * @param request The transfer details including symbol, current owner, new owner, issuer, and amount
      */
     @PostMapping(value = ["/transfer-token"])
     fun transferToken(
@@ -122,7 +170,9 @@ class FlowController(
     ): ResponseEntity<Any> =
         try {
             logger.info("Transferring token: ${request.symbol} from ${request.currentOwner} to ${request.newOwner}")
-
+            logger.info(
+                "Transferring token: ${request.symbol} amount: ${request.amount} from ${request.currentOwner} to ${request.newOwner}",
+            )
             val signedTx =
                 proxy
                     .startTrackedFlow(
@@ -131,6 +181,7 @@ class FlowController(
                         request.currentOwner,
                         request.newOwner,
                         request.issuer,
+                        request.amount,
                     ).returnValue
                     .getOrThrow()
 
@@ -144,6 +195,7 @@ class FlowController(
                         "message" to "Token transferred successfully",
                         "symbol" to request.symbol,
                         "currentOwner" to request.currentOwner,
+                        "amount" to request.amount,
                         "newOwner" to request.newOwner,
                         "issuer" to request.issuer,
                     ),
@@ -158,7 +210,7 @@ class FlowController(
     /**
      * Endpoint for redeeming (retiring) fungible tokens
      * @param request The redeem details including symbol, owner, and issuer
-     * @return Transaction ID of the redemption or error details
+     * @param request The redeem details including symbol, owner, issuer, and amount
      */
     @PostMapping(value = ["/redeem-token"])
     fun redeemToken(
@@ -166,7 +218,7 @@ class FlowController(
     ): ResponseEntity<Any> =
         try {
             logger.info("Redeeming token: ${request.symbol} for owner: ${request.owner}")
-
+            logger.info("Redeeming token: ${request.symbol} amount: ${request.amount} for owner: ${request.owner}")
             val signedTx =
                 proxy
                     .startTrackedFlow(
@@ -174,6 +226,7 @@ class FlowController(
                         request.symbol,
                         request.owner,
                         request.issuer,
+                        request.amount,
                     ).returnValue
                     .getOrThrow()
 
@@ -187,6 +240,7 @@ class FlowController(
                         "message" to "Token redeemed successfully",
                         "symbol" to request.symbol,
                         "owner" to request.owner,
+                        "amount" to request.amount,
                         "issuer" to request.issuer,
                     ),
                 )
